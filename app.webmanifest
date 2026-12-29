@@ -3,7 +3,6 @@
   "short_name": "Lektielyn",
   "lang": "da",
   "id": "./",
-  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "theme_color": "#6b43ed",
