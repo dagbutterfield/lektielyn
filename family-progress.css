@@ -77,3 +77,21 @@
 @media(max-width:980px) and (min-width:781px){header .bar nav button{padding:8px 5px;font-size:.82rem;gap:3px}header .bar nav button svg{width:18px}}
 @media(max-width:780px){nav button{min-width:0!important;flex:1 1 0;white-space:nowrap;padding:6px 1px!important;font-size:clamp(.65rem,2.9vw,.84rem)!important;min-height:45px}nav button svg{width:20px}nav{gap:0}.lf-members{grid-template-columns:1fr}.lf-medals{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:400px){.lf-page .panel,.lf-home.panel{padding:12px}.lf-goalbox{padding:9px}.lf-goal-label{font-size:.8rem}.lf-sub{font-size:.75rem}.lf-calendar{gap:3px}.lf-day{min-height:40px}.lf-day small{font-size:.62rem}.lf-calendar-long{grid-template-columns:repeat(7,minmax(0,1fr))}}
+/* Frivillig deltagelse i fælles mål */
+.lf-settings{margin:14px 0;padding:14px 18px!important}
+.lf-settings summary{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;font-size:1rem}
+.lf-settings summary::after{content:"⌄";font-size:1.25rem}
+.lf-settings[open] summary::after{content:"⌃"}
+.lf-setting-count{margin-left:auto;background:#ede8ff;padding:4px 9px;border-radius:20px;font-size:.81rem}
+.lf-settings p{font-size:.87rem;line-height:1.5;margin:12px 0}
+.lf-suggestion{padding:10px;border-radius:12px;background:#fff2d6;color:#805208}
+.lf-settings-list{display:grid;gap:4px}
+.lf-settings-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #efecf5}
+.lf-settings-row .lf-identity small{display:block;color:#615b75;font-size:.76rem;overflow-wrap:anywhere}
+.lf-settings-row .lf-identity b{font-size:.95rem}
+.lf-toggle{min-width:110px;min-height:44px;padding:8px;border:1px solid #ddd7eb;border-radius:12px;background:#f4f1f8;font-size:.83rem;color:#615b75;font-weight:850;flex:none}
+.lf-toggle.on{border-color:#a1dbb9;background:#e4faeb;color:#166744}
+.lf-optional{margin-top:24px}
+.lf-optional .lf-section-title{margin-bottom:4px}
+.lf-optional .lf-person{border-color:#e8e4ef}
+@media(max-width:400px){.lf-settings-row .lf-identity .avatar{width:28px;height:28px}.lf-settings-row .lf-identity{gap:6px}.lf-toggle{min-width:90px;font-size:.76rem}}

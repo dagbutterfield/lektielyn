@@ -1,4 +1,4 @@
-/* Lektielyn 2.3 – familieoversigt. Serveren beregner alle resultater. */
+/* Lektielyn 2.4 – familieoversigt. Serveren beregner alle resultater. */
 (function(root) {
   "use strict";
   const STREAK=120, GOAL=600;
@@ -9,6 +9,8 @@
   const minutes=secs=>{secs=Math.max(0,Math.floor(Number(secs)||0));return Math.floor(secs/60)+":"+String(secs%60).padStart(2,"0")};
   const reached=(seconds,limit)=>Number(seconds)>=limit;
   const all=(count,total)=>total>=2&&count===total;
+  const included=p=>p.required!==false;
+  const lowActivity=p=>included(p)&&Number.isFinite(p.activeDays14)&&p.activeDays14<=1;
   const status=(seconds,shield=false)=>reached(seconds,GOAL)?"goal":reached(seconds,STREAK)?"streak":shield?"shield":"none";
   const weekStart=day=>dayAt(day,-((new Date(day+"T12:00:00Z").getUTCDay()+6)%7));
   const weekGoals=f=>days(f.today,7).filter(d=>d>=weekStart(f.today)&&d>=f.since&&all(f.history[d]?.goal||0,f.total)).length;
@@ -46,8 +48,8 @@
       return h("button",{className:"panel lf-home",onClick:open,type:"button","aria-label":"Åbn Min familie"},
         h("div",{className:"lf-head"},h("h2",null,"🦊 Min familie"),h("span",{className:"lf-link"},"Se alle ›")),
         h(GoalCards,{f,compact:true}),
-        h("div",{className:"lf-home-members"},f.members.map(p=>h("span",{key:p.name,className:cls("lf-mini",status(p.seconds)),title:p.name+": "+minutes(p.seconds)+" aktive minutter"},
-          h(Avatar,{n:p.avatar}),h("span",null,p.name),h("b",null,reached(p.seconds,GOAL)?"✓":reached(p.seconds,STREAK)?"🔥":minutes(p.seconds))))));
+        h("div",{className:"lf-home-members"},f.members.filter(included).map(p=>h("span",{key:p.name,className:cls("lf-mini",status(p.seconds)),title:p.name+": "+minutes(p.seconds)+" aktive minutter"},
+          h(Avatar,{n:p.avatar}),h("span",null,p.name),h("b",null,reached(p.seconds,GOAL)?"✓":reached(p.seconds,STREAK)?"🔥":minutes(p.seconds))))),f.members.length>f.total&&h("small",{className:"lf-note"},(f.members.length-f.total)+((f.members.length-f.total)===1?" frivillig":" frivillige")+" · Se alle i Familie"));
     }
     function PersonToday({p,showName=false}){
       return h("div",{className:"lf-person-today"},
@@ -59,12 +61,12 @@
     function FoxProgress({s,name,open}){
       const p=s.familyProgress?.members.find(p=>p.name===name);
       if(!p)return null;
-      return h("section",{className:"lf-fox panel"},h(PersonToday,{p,showName:true}),h(Week,{today:s.familyProgress.today,history:p.history,joined:p.joined,shield:p.shield}),h("button",{className:"lf-link",type:"button",onClick:open},"Se hele familien ›"));
+      return h("section",{className:"lf-fox panel"},h(PersonToday,{p,showName:true}),p.required===false&&h("p",{className:"lf-note"},"Frivillig deltager i fælles mål"),h(Week,{today:s.familyProgress.today,history:p.history,joined:p.joined,shield:p.shield}),h("button",{className:"lf-link",type:"button",onClick:open},"Se hele familien ›"));
     }
     function Person({p,f,self,busy,clap}){
       const completed=days(f.today,7).filter(d=>reached(p.history[d],GOAL)).length;
       return h("article",{className:"panel lf-person"},
-        h("div",{className:"lf-head"},h("div",{className:"lf-identity"},h(Avatar,{n:p.avatar}),h("div",null,h("h3",null,p.name+(self?" (dig)":"")),h("small",null,"🦊 "+p.fox))),
+        h("div",{className:"lf-head"},h("div",{className:"lf-identity"},h(Avatar,{n:p.avatar}),h("div",null,h("h3",null,p.name+(self?" (dig)":"")),h("small",null,"🦊 "+p.fox+(p.required===false?" · Frivillig":"")))),
           !self&&h("button",{className:"plain lf-clap",type:"button",disabled:busy||p.clapped,onClick:()=>clap(p.name),"aria-label":p.clapped?"Du har klappet for "+p.name:"Giv "+p.name+" et klap"},p.clapped?"👏 Givet":"👏 Klap")),
         h(PersonToday,{p}),
         h("div",{className:"lf-head lf-week-head"},h("b",null,"Seneste 7 dage"),h("small",null,completed+" af 7 dagsmål")),
@@ -76,7 +78,19 @@
           h("h4",null,"Fag de seneste 30 dage"),
           p.subjects.length?h("div",{className:"lf-subjects"},p.subjects.map(a=>h("div",{key:a.topic},h("span",null,subjects[a.topic]||"Andet"),h("b",null,Math.round(a.correct/a.attempts*100)+" % rigtige"),h("small",null,minutes(a.seconds)+" min · "+a.attempts+" svar")))):h("p",null,"Ingen besvarelser endnu.")));
     }
-    function Page({s,busy,refresh,login,clap}){
+    function Participation({f,busy,changeMember}){
+      if(!f.canManage)return null;
+      const count=f.members.filter(lowActivity).length;
+      return h("details",{className:"panel lf-settings"},
+        h("summary",null,"⚙ Hvem tæller med? ",h("span",{className:"lf-setting-count"},f.total+" af "+f.members.length)),
+        h("p",null,"Vælg de familiemedlemmer, der skal nå 2 og 10 minutter hver dag. Frivillige kan stadig spille, optjene deres egen streak og nå deres mål."),
+        count>0&&h("p",{className:"lf-suggestion"},"💡 Forslag: Overvej frivillig deltagelse for dem, der har spillet højst én dag de seneste 14 dage. Du bestemmer selv."),
+        h("div",{className:"lf-settings-list"},f.members.map(p=>h("div",{className:"lf-settings-row",key:p.name},
+          h("div",{className:"lf-identity"},h(Avatar,{n:p.avatar}),h("div",null,h("b",null,p.name),h("small",null,(Number.isFinite(p.activeDays14)?p.activeDays14+" af 14 aktive dage":"")+(lowActivity(p)?" · Overvej frivillig":"")))),
+          h("button",{type:"button",role:"switch","aria-label":p.name+" tæller med i familiens mål","aria-checked":included(p),className:cls("lf-toggle",included(p)&&"on"),disabled:busy,onClick:()=>changeMember(p.name,!included(p))},included(p)?"✓ Tæller med":"Frivillig")))),
+        h("p",{className:"lf-note"},"Fælles historik beregnes ud fra de aktuelt valgte deltagere. Visningen ændres, hvis du ændrer holdet. Personlige resultater bevares."));
+    }
+    function Page({s,busy,refresh,login,clap,changeMember}){
       const f=s.familyProgress;
       if(!s.me?.name)return h("section",{className:"panel lf-empty"},h("h1",null,"🦊 Min familie"),h("p",null,"Log ind for at følge familiens streaks og daglige mål."),h("button",{className:"primary",onClick:login},"Log ind / opret profil"));
       if(!f)return h("section",{className:"panel lf-empty"},h("h1",null,"Min familie"),h("p",null,"Familieoversigten er ikke hentet endnu."),h("button",{className:"primary",disabled:busy,onClick:refresh},"Hent familieoversigt"));
@@ -86,22 +100,24 @@
         h("div",{className:"lf-head title"},h("h1",null,"🦊 Min familie"),h("button",{className:"plain",disabled:busy,onClick:refresh},"↻ Opdatér")),
         f.total>=2?h("section",{className:"lf-hero panel"},
           h("h2",null,all(f.goalCount,f.total)?"🎉 I har nået begge mål i dag!":"Sammen om dagens mål"),
-          h("p",null,"Alle tæller med – hver spiller på sit eget niveau."),
+          h("p",null,f.total+" af "+f.members.length+" familiemedlemmer tæller med – hver spiller på sit eget niveau."),
           h(GoalCards,{f}),
           h("div",{className:"lf-week-head lf-head"},h("b",null,"Familiens seneste 7 dage"),h("small",null,f.goalDays+" fælles måldage i alt")),
           h(Week,{today:f.today,history:f.history,joined:f.since,family:f.total}),
           h("p",{className:"lf-legend"},"✓ Alle 10 min　🔥 Alle 2 min　· Ikke alle endnu"),
           h("div",{className:"lf-week-challenge"},h("div",{className:"lf-head"},h("b",null,"🌟 Ugens familiemål"),h("strong",null,Math.min(wg,7)+" / 5 dage")),bar(wg,5,"goal","Fælles dagsmål i denne uge"),h("p",null,wg>=5?"Flot! Ugens mål er nået.":"Nå det fælles 10-minuttersmål på fem dage fra mandag til søndag.")),
-          h("p",{className:"lf-note"},"Fælles fremskridt tælles fra sidst tilmeldte familiemedlem. Streakskjold gælder kun personlige streaks.")):
-          h("section",{className:"panel lf-empty"},h("h2",null,"Invitér familien"),h("p",null,"Når I er mindst to, kan I optjene fælles streaks, mål og medaljer."),h("button",{className:"primary",onClick:login},"Min profil og invitation")),
-        h("h2",{className:"lf-section-title"},"Sådan går det med jer"),
-        h("div",{className:"lf-members"},f.members.map(p=>h(Person,{key:p.name,p,f,self:p.name===s.me.name,busy,clap}))),
+          h("p",{className:"lf-note"},"Begge fælles mål gælder de valgte deltagere, fra sidst tilmeldte deltager. Streakskjold gælder kun personlige streaks.")):
+          h("section",{className:"panel lf-empty"},h("h2",null,f.members.length>=2?"Vælg mindst to deltagere":"Invitér familien"),h("p",null,f.members.length>=2?"Fælles mål er aktive, når mindst to familiemedlemmer tæller med.":"Når I er mindst to, kan I optjene fælles streaks, mål og medaljer."),f.members.length<2&&h("button",{className:"primary",onClick:login},"Min profil og invitation")),
+        h(Participation,{f,busy,changeMember}),
+        h("h2",{className:"lf-section-title"},"Deltager i fælles mål"),
+        f.members.some(included)?h("div",{className:"lf-members"},f.members.filter(included).map(p=>h(Person,{key:p.name,p,f,self:p.name===s.me.name,busy,clap}))):h("p",null,"Ingen valgte deltagere endnu."),
+        f.members.some(p=>!included(p))&&h("section",{className:"lf-optional"},h("h2",{className:"lf-section-title"},"Frivillige deltagere"),h("p",{className:"lf-note"},"Deres personlige mål og streaks tæller ikke med i fælles mål."),h("div",{className:"lf-members"},f.members.filter(p=>!included(p)).map(p=>h(Person,{key:p.name,p,f,self:p.name===s.me.name,busy,clap})))) ,
         h(Legend),
         f.total>=2&&h("section",{className:"panel lf-achievements"},h("h2",null,"🏅 Familiens medaljer"),h("div",{className:"lf-medals"},medals.map(([icon,name,value,target,desc])=>h("div",{key:name,className:cls("lf-medal",value>=target&&"earned")},h("span",null,icon),h("b",null,name),h("small",null,Math.min(value,target)+" / "+target+" "+desc),bar(value,target,"goal",name),value>=target&&h("strong",null,"✓ Opnået"))))));
     }
     return {Summary,Page,FoxProgress,GoalCards,Week,PersonToday};
   }
-  const api={create,dayAt,days,minutes,reached,all,status,weekStart,weekGoals};
+  const api={create,dayAt,days,minutes,reached,all,status,weekStart,weekGoals,included,lowActivity};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   else root.LEKTIELYN_FAMILY=api;
 })(typeof window!=="undefined"?window:globalThis);
