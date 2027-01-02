@@ -90,7 +90,7 @@
           h("button",{type:"button",role:"switch","aria-label":p.name+" tæller med i familiens mål","aria-checked":included(p),className:cls("lf-toggle",included(p)&&"on"),disabled:busy,onClick:()=>changeMember(p.name,!included(p))},included(p)?"✓ Tæller med":"Frivillig")))),
         h("p",{className:"lf-note"},"Fælles historik beregnes ud fra de aktuelt valgte deltagere. Visningen ændres, hvis du ændrer holdet. Personlige resultater bevares."));
     }
-    function Page({s,busy,refresh,login,clap,changeMember}){
+    function Page({s,busy,refresh,login,clap,changeMember,notifications}){
       const f=s.familyProgress;
       if(!s.me?.name)return h("section",{className:"panel lf-empty"},h("h1",null,"🦊 Min familie"),h("p",null,"Log ind for at følge familiens streaks og daglige mål."),h("button",{className:"primary",onClick:login},"Log ind / opret profil"));
       if(!f)return h("section",{className:"panel lf-empty"},h("h1",null,"Min familie"),h("p",null,"Familieoversigten er ikke hentet endnu."),h("button",{className:"primary",disabled:busy,onClick:refresh},"Hent familieoversigt"));
@@ -98,6 +98,7 @@
       const medals=[["🤝","Sammen i gang",f.bestStreak,7,"familiestreak i træk"],["🔥","Streakholdet",f.bestStreak,30,"familiestreak i træk"],["🎯","Fælles fokus",f.bestGoalStreak,7,"fælles dagsmål i træk"],["🏆","Familiehelte",f.goalDays,30,"fælles dagsmål i alt"]];
       return h("section",{className:"lf-page"},
         h("div",{className:"lf-head title"},h("h1",null,"🦊 Min familie"),h("button",{className:"plain",disabled:busy,onClick:refresh},"↻ Opdatér")),
+        notifications,
         f.total>=2?h("section",{className:"lf-hero panel"},
           h("h2",null,all(f.goalCount,f.total)?"🎉 I har nået begge mål i dag!":"Sammen om dagens mål"),
           h("p",null,f.total+" af "+f.members.length+" familiemedlemmer tæller med – hver spiller på sit eget niveau."),
